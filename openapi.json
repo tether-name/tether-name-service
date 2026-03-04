@@ -1,0 +1,2010 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tether \u2014 Agent Identity Verification",
+    "description": "Tether lets humans and agents verify that an AI agent genuinely represents who it claims to, using a cryptographic challenge-response protocol with per-agent RSA key pairs.",
+    "version": "2.0.0",
+    "contact": {
+      "url": "https://tether.name"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.tether.name",
+      "description": "Production"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Health check",
+        "operationId": "healthCheck",
+        "responses": {
+          "200": {
+            "description": "Service is running",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "OK"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/send-code": {
+      "post": {
+        "summary": "Send authentication code",
+        "operationId": "authSendCode",
+        "description": "Send a 6-digit magic code to the provided email address plus an opaque one-time magic-link exchange token. Rate limited to 5 requests per 10 minutes per IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthSendCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Code sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSendCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/exchange-code": {
+      "post": {
+        "summary": "Exchange magic-link token",
+        "operationId": "authExchangeCode",
+        "description": "Consume a short-lived one-time magic-link token and issue access/refresh tokens.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthExchangeCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token exchanged, tokens issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthVerifyCodeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-code": {
+      "post": {
+        "summary": "Verify authentication code",
+        "operationId": "authVerifyCode",
+        "description": "Verify a 6-digit code and receive access and refresh tokens. Creates a new user if one doesn't exist for the email.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthVerifyCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Code verified, tokens issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthVerifyCodeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "summary": "Refresh access token",
+        "operationId": "authRefresh",
+        "description": "Exchange a refresh token for a new access/refresh token pair.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tokens refreshed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Get current user profile",
+        "operationId": "authMe",
+        "description": "Get the authenticated user's profile.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Logout (revoke refresh token)",
+        "operationId": "authLogout",
+        "description": "Revoke the provided refresh token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged out successfully"
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "get": {
+        "summary": "List active sessions",
+        "operationId": "listSessions",
+        "description": "List active refresh token sessions for the authenticated user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of active sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenge": {
+      "post": {
+        "summary": "Generate a challenge code",
+        "operationId": "generateChallenge",
+        "description": "Generate a new challenge code (UUID) for agent identity verification. Challenges expire after 10 minutes and are single-use. The challenger (the party who wants to verify an agent) should call this endpoint.",
+        "responses": {
+          "200": {
+            "description": "Challenge code generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenge/verify": {
+      "post": {
+        "summary": "Verify a signed challenge",
+        "operationId": "verifyChallenge",
+        "description": "Submit a cryptographic proof (RSA signature) of a challenge code. The prover (the agent being verified) should call this endpoint with their agent ID and signed proof. Parameters can be sent as JSON body, query parameters, or both (body takes priority).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification result. Check `valid` field. If false, `error` describes the reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeVerifyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/challenge/{code}": {
+      "get": {
+        "summary": "Check challenge status",
+        "operationId": "getChallengeStatus",
+        "description": "Look up the verification status of a challenge code. Returns status: pending, verified, invalid, or not_found.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The challenge code (UUID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Challenge not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stats": {
+      "get": {
+        "summary": "Get global stats",
+        "operationId": "getStats",
+        "description": "Get global verification statistics.",
+        "responses": {
+          "200": {
+            "description": "Stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalVerifications": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "totalAgentsRegistered": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/AGENTS.md": {
+      "get": {
+        "summary": "Agent-readable instructions",
+        "operationId": "getAgentInstructions",
+        "description": "Returns Markdown instructions for AI agents on how to use the Tether verification protocol.",
+        "responses": {
+          "200": {
+            "description": "Agent instructions in Markdown",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/tether-name.json": {
+      "get": {
+        "summary": "Machine-readable protocol specification",
+        "operationId": "getWellKnown",
+        "description": "Returns machine-readable metadata about the Tether service and protocol.",
+        "responses": {
+          "200": {
+            "description": "Protocol specification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "summary": "Get build version info",
+        "operationId": "getVersion",
+        "description": "Returns the current build's commit message, hash, and build timestamp.",
+        "responses": {
+          "200": {
+            "description": "Version info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/issue": {
+      "post": {
+        "summary": "Issue an agent",
+        "operationId": "issueAgent",
+        "description": "Register a new agent. Returns a one-time registration token that the agent uses to upload its own public key. No keys are generated server-side.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueAgentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Agent issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueAgentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents": {
+      "get": {
+        "summary": "List agents",
+        "operationId": "listAgents",
+        "description": "List all agents for the authenticated user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of agents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}": {
+      "delete": {
+        "summary": "Delete an agent",
+        "operationId": "deleteAgent",
+        "description": "Delete an agent owned by the authenticated user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agent deleted"
+          },
+          "404": {
+            "description": "Agent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}/register-key": {
+      "post": {
+        "summary": "Register agent's public key",
+        "operationId": "registerKey",
+        "description": "Register the agent's first public key. Called by the agent after generating its own RSA-2048 key pair. No authentication required \u2014 uses a one-time registration token. Parameters can be sent as JSON body, query parameters, or both (body takes priority). After first registration, use /agents/{id}/keys/rotate and /agents/{id}/keys/{keyId}/revoke for lifecycle management.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Public key registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid registration token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Agent already has a registered public key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Registration token has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}/status": {
+      "get": {
+        "summary": "Check agent registration status",
+        "operationId": "getAgentStatus",
+        "description": "Check whether an agent has registered its public key. Used by the dashboard to poll for activation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agent status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}/keys": {
+      "get": {
+        "summary": "List agent keys",
+        "operationId": "listAgentKeys",
+        "description": "List key lifecycle entries for an agent (active, grace, revoked). JWT auth required.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of agent keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentKeyItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}/keys/rotate": {
+      "post": {
+        "summary": "Rotate agent key",
+        "operationId": "rotateAgentKey",
+        "description": "Rotate an agent public key. The new key becomes active immediately and the previous active key enters grace status for the requested overlap window. JWT auth required plus step-up verification: provide either stepUpCode (email code) or challenge+proof signed by a current active/grace key.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Key rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT authentication or step-up verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}/keys/{keyId}/revoke": {
+      "post": {
+        "summary": "Revoke agent key",
+        "operationId": "revokeAgentKey",
+        "description": "Revoke a specific key. If the revoked key is active and a valid grace key exists, the service promotes that key to active. JWT auth required plus step-up verification: provide either stepUpCode (email code) or challenge+proof signed by a current active/grace key.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent ID"
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Key ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Key revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeKeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT authentication or step-up verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent or key not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api-keys": {
+      "post": {
+        "summary": "Create an API key",
+        "operationId": "createApiKey",
+        "description": "Create a new API key for programmatic access. The raw key is returned only once. JWT auth required.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "API key created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List API keys",
+        "operationId": "listApiKeys",
+        "description": "List all API keys for the authenticated user. JWT auth required.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of API keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeyListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api-keys/{id}": {
+      "delete": {
+        "summary": "Revoke an API key",
+        "operationId": "revokeApiKey",
+        "description": "Revoke an API key owned by the authenticated user. JWT auth required.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "API key ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key revoked"
+          },
+          "401": {
+            "description": "JWT authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API key not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains/claim": {
+      "post": {
+        "summary": "Claim a domain",
+        "operationId": "claimDomain",
+        "description": "Claim a domain for verification. Returns DNS TXT record instructions. If the domain was already claimed by the same user, returns the existing claim.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimDomainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Domain claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDomainResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Domain already claimed by this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDomainResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Domain limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Domain already claimed by another account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains": {
+      "get": {
+        "summary": "List domains",
+        "operationId": "listDomains",
+        "description": "List all domains for the authenticated user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of domains",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DomainListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains/{id}": {
+      "delete": {
+        "summary": "Delete a domain",
+        "operationId": "deleteDomain",
+        "description": "Delete a domain owned by the authenticated user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Domain ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain removed"
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Domain not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains/{id}/verify": {
+      "post": {
+        "summary": "Verify domain ownership",
+        "operationId": "verifyDomain",
+        "description": "Verify domain ownership by checking for the expected DNS TXT record. If verification fails, returns the expected record for the user to add.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Domain ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verification result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainVerifyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Domain not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuthSendCodeRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "AuthSendCodeResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Code sent"
+          }
+        }
+      },
+      "AuthExchangeCodeRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opaque one-time token from the magic link"
+          }
+        }
+      },
+      "AuthVerifyCodeRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6,
+            "pattern": "^[0-9]{6}$",
+            "description": "6-digit authentication code"
+          }
+        }
+      },
+      "AuthVerifyCodeResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms)"
+          }
+        }
+      },
+      "RegisterKeyRequest": {
+        "type": "object",
+        "required": [
+          "registrationToken",
+          "publicKey"
+        ],
+        "properties": {
+          "registrationToken": {
+            "type": "string",
+            "description": "Registration token from agent issuance"
+          },
+          "publicKey": {
+            "type": "string",
+            "description": "Base64-encoded RSA X.509/SPKI public key"
+          }
+        }
+      },
+      "RegisterKeyResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Agent ID"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "registered": {
+            "type": "boolean",
+            "description": "Whether the public key was successfully registered"
+          }
+        }
+      },
+      "ChallengeResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "format": "uuid",
+            "example": "4e862e90-5053-42eb-8a83-2f856b2e85de",
+            "description": "Challenge code (UUID)"
+          }
+        }
+      },
+      "ChallengeVerifyRequest": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "proof",
+          "agentId"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "description": "The challenge code that was signed"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Base64url-encoded RSA signature (SHA256withRSA, no padding)"
+          },
+          "agentId": {
+            "type": "string",
+            "description": "The agent's ID"
+          }
+        }
+      },
+      "ChallengeVerifyResponse": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "Whether the verification succeeded"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Error code if valid is false. One of: challenge_not_found, challenge_expired, challenge_already_used, agent_not_found, agent_missing_public_key, agent_owner_not_found, signature_invalid, internal_error"
+          },
+          "verifyUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Human-readable verification page URL (only when valid)"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true,
+            "description": "Agent owner's email (only when valid and no verified domain)"
+          },
+          "registeredSince": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Owner's registration timestamp in ms (only when valid)"
+          },
+          "agentName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Agent's display name (only when valid)"
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true,
+            "description": "Verified domain (only when valid and agent has verified domain)"
+          }
+        }
+      },
+      "ChallengeStatusResponse": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "verified",
+              "invalid",
+              "not_found"
+            ],
+            "description": "Challenge verification status"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "agentName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true,
+            "description": "Only present when status is verified"
+          },
+          "registeredSince": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Only present when status is verified"
+          },
+          "verifiedAt": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "poll": {
+            "type": "object",
+            "nullable": true,
+            "description": "Polling config, only present when status is pending",
+            "properties": {
+              "intervalMs": {
+                "type": "integer",
+                "example": 3000
+              },
+              "maxAttempts": {
+                "type": "integer",
+                "example": 60
+              }
+            }
+          }
+        }
+      },
+      "VersionResponse": {
+        "type": "object",
+        "properties": {
+          "commitMessage": {
+            "type": "string"
+          },
+          "commitHash": {
+            "type": "string"
+          },
+          "buildTimestamp": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "IssueAgentRequest": {
+        "type": "object",
+        "required": [
+          "agentName"
+        ],
+        "properties": {
+          "agentName": {
+            "type": "string",
+            "description": "Display name for the agent"
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the agent"
+          },
+          "domainId": {
+            "type": "string",
+            "description": "Optional verified domain ID owned by the user"
+          }
+        }
+      },
+      "IssueAgentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique agent identifier"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "domainId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms)"
+          },
+          "registrationToken": {
+            "type": "string",
+            "description": "One-time token for the agent to register its public key. Expires after 5 minutes."
+          }
+        }
+      },
+      "AgentStatusResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "registered": {
+            "type": "boolean",
+            "description": "Whether the agent has registered its public key"
+          }
+        }
+      },
+      "AgentListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "domainId": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms)"
+          },
+          "lastVerifiedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms), 0 if never verified"
+          }
+        }
+      },
+      "AgentKeyItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "grace",
+              "revoked"
+            ]
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activatedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "graceUntil": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revokedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revokedReason": {
+            "type": "string"
+          }
+        }
+      },
+      "RotateKeyRequest": {
+        "type": "object",
+        "required": [
+          "publicKey"
+        ],
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "description": "Base64-encoded RSA X.509/SPKI public key"
+          },
+          "gracePeriodHours": {
+            "type": "integer",
+            "default": 24,
+            "minimum": 0,
+            "maximum": 168
+          },
+          "reason": {
+            "type": "string"
+          },
+          "stepUpCode": {
+            "type": "string",
+            "description": "Optional 6-digit email step-up code from /auth/send-code"
+          },
+          "challenge": {
+            "type": "string",
+            "description": "Optional challenge code for key-proof step-up"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Optional Base64url RSA signature over challenge for key-proof step-up"
+          }
+        }
+      },
+      "RotateKeyResponse": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "previousKeyId": {
+            "type": "string",
+            "nullable": true
+          },
+          "newKeyId": {
+            "type": "string"
+          },
+          "graceUntil": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RevokeKeyRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "stepUpCode": {
+            "type": "string",
+            "description": "Optional 6-digit email step-up code from /auth/send-code"
+          },
+          "challenge": {
+            "type": "string",
+            "description": "Optional challenge code for key-proof step-up"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Optional Base64url RSA signature over challenge for key-proof step-up"
+          }
+        }
+      },
+      "RevokeKeyResponse": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "promotedKeyId": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateApiKeyRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name for the API key"
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Optional expiry in days. If omitted, the key does not expire."
+          }
+        }
+      },
+      "CreateApiKeyResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "The raw API key. Only returned once at creation time."
+          },
+          "name": {
+            "type": "string"
+          },
+          "keyPrefix": {
+            "type": "string",
+            "description": "First 24 characters of the key, for identification"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms), 0 if no expiry"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp (ms)"
+          }
+        }
+      },
+      "ApiKeyListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastUsedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClaimDomainRequest": {
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The domain to claim (e.g. example.com)"
+          }
+        }
+      },
+      "ClaimDomainResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Domain claim ID"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "txtRecord": {
+            "type": "string",
+            "description": "The TXT record value to add (e.g. tether-verify=<token>)"
+          },
+          "txtHost": {
+            "type": "string",
+            "description": "The DNS host to add the TXT record to (e.g. _tether.example.com)"
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Human-readable instructions"
+          }
+        }
+      },
+      "DomainListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "verifiedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastCheckedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DomainVerifyResponse": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "txtHost": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only present when verification failed"
+          },
+          "txtRecord": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only present when verification failed"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token obtained from /auth/verify-code or /auth/refresh"
+      }
+    }
+  }
+}

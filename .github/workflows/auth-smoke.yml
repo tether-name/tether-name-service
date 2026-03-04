@@ -1,0 +1,23 @@
+name: Auth Smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  auth-smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run auth smoke tests
+        run: ./gradlew test --no-configuration-cache --tests 'name.tether.network.Auth*'
