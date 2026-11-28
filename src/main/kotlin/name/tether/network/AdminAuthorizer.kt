@@ -1,5 +1,7 @@
 package name.tether.network
 
+import name.tether.util.RuntimeCredentials
+
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
 import com.google.api.client.http.javanet.NetHttpTransport
@@ -28,7 +30,7 @@ object AdminAuthorizer {
 
     private val envConfig: Config by lazy {
         Config(
-            legacySecret = System.getenv("ADMIN_SECRET")?.trim()?.takeIf { it.isNotBlank() },
+            legacySecret = RuntimeCredentials.get("ADMIN_SECRET")?.trim()?.takeIf { it.isNotBlank() },
             allowedUserIds = parseCsvSet(System.getenv("ADMIN_USER_IDS")),
             allowedEmails = parseCsvSet(System.getenv("ADMIN_EMAILS")).map { it.lowercase() }.toSet(),
             allowApiKeys = parseBoolean(System.getenv("ADMIN_ALLOW_API_KEYS")),

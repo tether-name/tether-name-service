@@ -1,5 +1,7 @@
 package name.tether.work
 
+import name.tether.util.RuntimeCredentials
+
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.MACSigner
@@ -13,9 +15,9 @@ import java.util.*
 object CryptoService {
 
     private val sessionSecret: String by lazy {
-        val envSecret = System.getenv("SESSION_SECRET")
+        val envSecret = RuntimeCredentials.get("SESSION_SECRET")
         if (envSecret.isNullOrBlank()) {
-            throw IllegalStateException("SESSION_SECRET environment variable must be set for secure JWT signing. Do not generate fallback secrets.")
+            throw IllegalStateException("SESSION_SECRET must be configured for secure JWT signing. Do not generate fallback secrets.")
         }
         envSecret
     }

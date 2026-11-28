@@ -214,11 +214,55 @@ PORT=3000 SESSION_SECRET=dev-secret RESEND_API_KEY=your_key ./gradlew run
 | `PORT`                     | No       | Server port (default: 3000)                                    |
 | `SESSION_SECRET`           | Yes      | HMAC secret for JWT signing                                    |
 | `RESEND_API_KEY`           | Yes      | Resend API key for sending emails                              |
-| `FIREBASE_SERVICE_ACCOUNT` | No       | Base64-encoded service account JSON (falls back to local file) |
+| `FIREBASE_SERVICE_ACCOUNT` | Yes in production | Raw or base64 service account JSON; local disk fallback for development |
 | `ENV`                      | No       | Set to `dev` to enable localhost CORS                          |
 
 ## Deploy
 
 ```bash
 ./deploy.sh
+```
+
+
+### Private runtime credentials
+
+Production builds receive the existing `ADMIN_SECRET`, `FIREBASE_SERVICE_ACCOUNT`,
+`RESEND_API_KEY`, and `SESSION_SECRET` from GitHub Actions repository secrets. The
+workflow builds a private fat JAR with `-PembedServerSecrets=true` and
+`SERVER_SECRETS_FILE`, embedding exactly those four values in
+`/tether-runtime-secrets.json`. Session-signing bytes are preserved exactly so
+existing sessions remain valid. Nonblank environment variables override bundled
+values for local development.
+
+`GOOGLE_APPLICATION_CREDENTIALS` supplies deployment authentication as raw service
+account JSON and is never included as an extra runtime value. The existing account
+is reused; no keys are rotated. Local Firebase credentials may be read from
+`src/main/resources/tether-name-firebase-adminsdk.json`, but that ignored file is
+excluded from ordinary resources and JARs. Credential parse failures omit input
+values and underlying parser errors.
+
+Run **Deploy server** on `main`, or use `./deploy.sh`, to build and deploy with the
+configured Actions secrets. Cloud Run secret bindings are cleared during deploy,
+and deployment verifies that the two existing Scheduler authorization headers
+match the Actions admin secret. Their schedules, targets, methods, and credentials
+remain unchanged; Scheduler stores the token directly and does not call Secret Manager.
+
+This repository is public. Production JARs and images contain extractable private
+credentials and must stay in private Artifact Registry; never publish them as
+GitHub release or Actions artifacts. PR checks use synthetic inputs only and do
+not receive production secrets. Credentialed builds disable build/configuration
+caches, use a temporary Docker builder, and remove generated private files.
+
+After retirement of the old Secret Manager resources, older Cloud Run revisions
+that reference them require restored secrets for rollback. For later key changes,
+update the matching Actions secret and deploy again. If changing `ADMIN_SECRET`,
+update both Scheduler headers to the matching bearer value before deploying; the
+preflight check stops a mismatch. No rotation is required for this migration.
+
+Local verification (synthetic credentials only):
+
+```bash
+python3 scripts/test-prepare-runtime-secrets.py
+./gradlew test --no-configuration-cache
+bash scripts/check-server-secret-packaging.sh
 ```

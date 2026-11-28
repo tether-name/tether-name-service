@@ -44,3 +44,8 @@ logs/
 
 # Claude
 .claude/settings.local.json
+# Private production inputs
+.secrets/
+**/tether-runtime-secrets.json
+.env
+.env.*
