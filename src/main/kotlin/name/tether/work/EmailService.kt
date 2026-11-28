@@ -1,5 +1,7 @@
 package name.tether.work
 
+import name.tether.util.RuntimeCredentials
+
 import com.resend.Resend
 import com.resend.services.emails.model.CreateEmailOptions
 import java.net.URLEncoder
@@ -13,8 +15,8 @@ object EmailService {
     // ==================== RESEND ====================
 
     private val resend: Resend by lazy {
-        val apiKey = System.getenv("RESEND_API_KEY")
-            ?: error("RESEND_API_KEY environment variable is required")
+        val apiKey = RuntimeCredentials.get("RESEND_API_KEY")
+            ?: error("RESEND_API_KEY is required")
         Resend(apiKey)
     }
 

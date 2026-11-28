@@ -1,6 +1,5 @@
 package name.tether.work
 
-import com.google.auth.oauth2.GoogleCredentials
 import com.google.cloud.firestore.FieldValue
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.Query
@@ -16,22 +15,7 @@ import java.util.*
 
 object Firebasis {
 
-    private val credentials by lazy {
-        val env = System.getenv("FIREBASE_SERVICE_ACCOUNT")?.trim()
-        if (env != null) {
-            // Try to decode as base64 first, fall back to raw JSON
-            val json = try {
-                String(Base64.getDecoder().decode(env))
-            } catch (_: Exception) {
-                env
-            }
-            GoogleCredentials.fromStream(json.byteInputStream())
-        } else {
-            val stream = Firebasis::class.java.classLoader.getResourceAsStream("tether-name-firebase-adminsdk.json")
-                ?: error("No FIREBASE_SERVICE_ACCOUNT env var and no local service account file found")
-            GoogleCredentials.fromStream(stream)
-        }
-    }
+    private val credentials by lazy { firebaseServiceAccountCredentials() }
 
     private val firestore: Firestore by lazy { FirestoreClient.getFirestore() }
 

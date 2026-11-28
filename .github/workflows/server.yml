@@ -1,8 +1,16 @@
 name: Deploy server
 on:
+  workflow_dispatch:
   push:
     branches:
       - 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
 
 env:
   PROJECT_ID: tether-name
@@ -12,10 +20,13 @@ env:
 
 jobs:
   test-build-deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
+    env:
+      DOCKER_BUILDER: tether-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout the code
         uses: actions/checkout@v4
@@ -29,16 +40,28 @@ jobs:
       - name: Test
         run: ./gradlew test --no-configuration-cache
 
-      - name: Build fat jar
+      - name: Test credential preparation with synthetic values
+        run: python3 scripts/test-prepare-runtime-secrets.py
+
+      - name: Prepare private runtime credentials
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: python3 scripts/prepare-runtime-secrets.py server
+
+      # This JAR contains credentials; never publish it as an Actions or release artifact.
+      - name: Build private fat jar
         env:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_HASH: ${{ github.sha }}
-        run: ./gradlew buildFatJar --no-configuration-cache
+        run: ./gradlew buildFatJar -PembedServerSecrets=true --no-configuration-cache --no-build-cache --no-daemon
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          credentials_json: '${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}'
 
       - name: Setup gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
@@ -56,11 +79,18 @@ jobs:
             --location=${{ env.REGION }} \
             --project=${{ env.PROJECT_ID }}
 
+      - name: Verify existing scheduler credentials before deployment
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+        run: python3 scripts/verify-scheduler-credentials.py
+
+      - name: Create temporary Docker builder
+        run: docker buildx create --name "$DOCKER_BUILDER" --driver docker-container
+
       - name: Build and push Docker image
         run: |
           IMAGE=${{ env.GAR_LOCATION }}/${{ env.PROJECT_ID }}/${{ env.SERVICE }}/${{ env.SERVICE }}:${{ github.sha }}
-          docker build -t $IMAGE .
-          docker push $IMAGE
+          docker buildx build --builder "$DOCKER_BUILDER" --no-cache --platform linux/amd64 --push -t "$IMAGE" .
 
       - name: Deploy to Cloud Run
         run: |
@@ -69,4 +99,16 @@ jobs:
             --image $IMAGE \
             --region ${{ env.REGION }} \
             --project ${{ env.PROJECT_ID }} \
-            --allow-unauthenticated
+            --allow-unauthenticated \
+            --clear-secrets \
+            --remove-env-vars=ADMIN_SECRET,FIREBASE_SERVICE_ACCOUNT,RESEND_API_KEY,SESSION_SECRET \
+            --quiet
+
+      - name: Remove private build material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/tether-runtime-secrets.json"
+          rm -rf build
+          if docker buildx inspect "$DOCKER_BUILDER" >/dev/null 2>&1; then
+            docker buildx rm --force "$DOCKER_BUILDER"
+          fi
