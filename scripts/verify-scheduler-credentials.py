@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 
-expected = "Bearer " + os.environ["ADMIN_SECRET"].strip()
+expected = os.environ["ADMIN_SECRET"].strip()
 for name in ("nightly", "domain-reverify"):
     result = subprocess.run(
         ["gcloud", "scheduler", "jobs", "describe", name, "--location=us-central1",
@@ -16,7 +16,9 @@ for name in ("nightly", "domain-reverify"):
     try:
         target = json.loads(result.stdout)["httpTarget"]
         headers = {key.lower(): value for key, value in target.get("headers", {}).items()}
-        matches = hmac.compare_digest(headers.get("authorization", "").encode(), expected.encode())
+        # Mirror AdminAuthorizer: legacy Scheduler headers may omit the optional Bearer prefix.
+        supplied = headers.get("authorization", "").removeprefix("Bearer ").strip()
+        matches = hmac.compare_digest(supplied.encode(), expected.encode())
     except Exception:
         matches = False
     if not matches:
